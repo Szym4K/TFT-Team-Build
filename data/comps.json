@@ -1,0 +1,5 @@
+{
+  "_help": "Opcjonalna lista znanych kompozycji. Gdy skład drużyny pokrywa się z 'units' (min. 70%, min. 3 jednostki), pokazywana jest 'name'. Bez dopasowania nazwa jest tworzona z aktywnych cech.",
+  "_example": { "set": 18, "name": "Przykładowa kompozycja", "units": ["Akali", "Karma", "Leona", "Ornn"] },
+  "comps": []
+}

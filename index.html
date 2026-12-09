@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TFT Team Lobby</title>
+<meta name="description" content="Wspólne publiczne lobby kompozycji drużyn Teamfight Tactics.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2l12 7v14l-12 7-12-7V9z' fill='%23D6B15E'/%3E%3Cpath d='M16 9l6 3.5v7L16 23l-6-3.5v-7z' fill='%23171526'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=5">
+</head>
+<body>
+<header class="nav">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M16 2l12 7v14l-12 7-12-7V9z" fill="#D6B15E"/><path d="M16 9l6 3.5v7L16 23l-6-3.5v-7z" fill="#171526"/></svg>
+    <span>TFT TEAM LOBBY</span>
+  </div>
+  <div class="nav-right">
+    <span class="live" id="live" title="Synchronizacja na żywo"><i></i><span id="liveText">łączenie…</span></span>
+    <button class="btn ghost sm" id="refresh" type="button">Odśwież</button>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-inner">
+    <h1>TFT TEAM<br>LOBBY</h1>
+    <p>Jedno wspólne miejsce na kompozycje drużyn. Wklej kod, zobacz skład, skopiuj cudzy.</p>
+    <button class="btn primary lg" id="addBtn" type="button">Dodaj drużynę</button>
+  </div>
+  <dl class="stats">
+    <div><dt>Drużyn w lobby</dt><dd id="count">–</dd></div>
+    <div><dt>Aktualny set</dt><dd id="setInfo">–</dd></div>
+  </dl>
+</section>
+
+<main>
+  <div id="notice" class="notice" hidden></div>
+  <div class="toolbar">
+    <input id="q" type="search" placeholder="Szukaj po nazwie, autorze lub postaci" aria-label="Szukaj">
+    <select id="comp" aria-label="Kompozycja"><option value="">Wszystkie kompozycje</option></select>
+    <select id="sort" aria-label="Sortowanie"><option value="new">Najnowsze</option><option value="old">Najstarsze</option></select>
+    <button class="btn ghost" id="favOnly" type="button" aria-pressed="false">Ulubione</button>
+  </div>
+  <div id="grid" class="grid" aria-live="polite"></div>
+  <div class="more"><button class="btn secondary" id="more" type="button" hidden>Pokaż więcej</button></div>
+</main>
+
+<dialog id="modal">
+  <form id="form" autocomplete="off">
+    <div class="m-head"><h2 id="mTitle">Dodaj drużynę</h2><button type="button" class="x" id="mClose" aria-label="Zamknij">×</button></div>
+    <label>Kod drużyny TFT
+      <textarea id="fCode" rows="2" placeholder="02…TFTSet18" spellcheck="false"></textarea>
+    </label>
+    <div id="preview" class="preview"></div>
+    <label>Nazwa drużyny <input id="fName" maxlength="60" required></label>
+    <label>Notatka (opcjonalnie) <textarea id="fNote" rows="3" maxlength="500"></textarea></label>
+    <label id="authorRow">Pseudonim (opcjonalnie) <input id="fAuthor" maxlength="24"></label>
+    <input id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="hp">
+    <p id="fErr" class="err" role="alert" hidden></p>
+    <div class="m-actions"><button type="button" class="btn ghost" id="mCancel">Anuluj</button><button type="submit" class="btn primary" id="mSave">Zapisz drużynę</button></div>
+  </form>
+</dialog>
+
+<dialog id="confirm" class="small">
+  <h2>Usunąć drużynę?</h2>
+  <p id="cText"></p>
+  <div class="m-actions"><button class="btn ghost" id="cNo" type="button">Anuluj</button><button class="btn danger" id="cYes" type="button">Usuń</button></div>
+</dialog>
+
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="js/app.js?v=5"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/+esm";
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=5";
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=6";
 
 let url = "";
 try { url = new URL(String(SUPABASE_URL).trim()).origin; } catch {}

@@ -37,3 +37,22 @@ data.planner.TFTSet18 = planner.slice(1);
 assert.equal(decodeTeam(CODE, data).status, "partial");
 assert.equal(normKey("TFT18_Kai'Sa"), "kaisa");
 console.log("OK – wszystkie testy przeszły");
+
+// loadData: indeksy Setu 19 tylko na PBE -> mają zostać dołączone
+const ent = (set, n) => Array.from({ length: n }, (_, i) => ({ character_id: `TFT${set}_U${i}`, team_planner_code: 100 + i }));
+const cdSet = (set) => ({ sets: { [set]: { name: "X", champions: ent(set, 3).map((e) => ({ apiName: e.character_id, name: e.character_id, cost: 1, traits: [] })), traits: [] } } });
+globalThis.fetch = async (url) => {
+  const j = (o) => ({ ok: true, json: async () => o });
+  if (url.includes("/latest/") && url.includes("teamplanner")) return j({ TFTSet18: ent(18, 3) });
+  if (url.includes("/pbe/") && url.includes("teamplanner")) return j({ TFTSet18: ent(18, 3), TFTSet19: ent(19, 3), TFTSet25: ent(25, 3) });
+  if (url.includes("/latest/") && url.includes("en_us")) return j(cdSet(18));
+  if (url.includes("/pbe/") && url.includes("en_us")) return j(cdSet(19));
+  return { ok: false, status: 404, json: async () => ({}) };
+};
+const { loadData } = await import("../js/tft.js");
+const d = await loadData({ force: true });
+assert.equal(d.currentSet, "19");
+assert.ok(d.planner.TFTSet19 && !d.planner.TFTSet25);
+assert.ok(d.sets["19"]);
+assert.equal(decodeTeam("02064065066000000000000000000000TFTSet19".replace("064065066000000000000000000000", "064065066" + "000".repeat(7)), d).status, "ok");
+console.log("OK – loadData z fallbackiem PBE");

@@ -1,5 +1,5 @@
-import * as db from "./db.js?v=5";
-import { loadData, loadComps, decodeTeam, parseCode, recognize } from "./tft.js?v=5";
+import * as db from "./db.js?v=6";
+import { loadData, loadComps, decodeTeam, parseCode, recognize } from "./tft.js?v=6";
 
 const $ = (s) => document.querySelector(s);
 const PAGE = 24;
@@ -108,6 +108,7 @@ function setInfo() {
   state.setNote = d.currentSet !== d.plannerSet && d.plannerSet
     ? `Trwa Set ${d.currentSet}, ale CommunityDragon nie opublikował jeszcze danych do dekodowania kodów Setu ${d.currentSet}. Takie kody można zapisać i skopiować – ikony pojawią się automatycznie po publikacji danych.` : "";
   syncNotice();
+  $("#fCode").placeholder = `02…TFTSet${d.currentSet}`;
   const nm = d.sets?.[d.currentSet]?.name;
   $("#setInfo").textContent = "Set " + d.currentSet + (nm && !/^set ?\d+$/i.test(nm) && !/^tftset/i.test(nm) ? ` · ${nm}` : "");
 }

@@ -9,7 +9,7 @@ export const URLS = {
   ddChamps: (v) => `https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/tft-champion.json`,
   ddImg: (v, f) => `https://ddragon.leagueoflegends.com/cdn/${v}/img/tft-champion/${f}`,
 };
-const CACHE_KEY = "tftlobby.data.v3";
+const CACHE_KEY = "tftlobby.data.v4";
 const CACHE_TTL = 6 * 3600 * 1000;
 
 /* ---------- 1. Dekodowanie kodu ---------- */
@@ -157,6 +157,8 @@ async function loadDD() {
   } catch { return { dd: {}, max: 0 }; }
 }
 
+const maxSet = (keys) => Math.max(0, ...keys.map((k) => Number(/(\d+)$/.exec(k)?.[1] || 0)));
+
 export async function loadData({ force = false } = {}) {
   if (!force) {
     try {
@@ -164,16 +166,32 @@ export async function loadData({ force = false } = {}) {
       if (c && Date.now() - c.t < CACHE_TTL) return c.data;
     } catch {}
   }
+  const pbe = (u) => u.replace("/latest/", "/pbe/");
   const planner = await getJSON(URLS.planner); // wymagane: bez tego nie da się zdekodować kodu
-  const nums = Object.keys(planner).map((k) => /^TFTSet(\d+)$/.exec(k)?.[1]).filter(Boolean).map(Number).sort((a, b) => b - a);
-  const [cd, ddr] = await Promise.all([getJSON(URLS.tft).catch(() => ({})), loadDD()]);
+  const [cd, ddr, pbePlanner] = await Promise.all([
+    getJSON(URLS.tft).catch(() => ({})), loadDD(), getJSON(pbe(URLS.planner)).catch(() => null),
+  ]);
   const all = collectSets(cd, null);
+  const plannerMax = maxSet(Object.keys(planner));
+  // Gdy "latest" nie ma jeszcze indeksów nowego setu, a PBE je ma, bierzemy je stamtąd
+  // (ale nie dalej niż o jeden set do przodu względem "latest" i danych z innych źródeł).
+  const limit = Math.max(ddr.max, maxSet(Object.keys(all)), plannerMax + 1);
+  let fromPbe = false;
+  for (const [k, v] of Object.entries(pbePlanner || {})) {
+    const n = Number(/^TFTSet(\d+)$/.exec(k)?.[1] || 0);
+    if (n && n <= limit && !planner[k]) { planner[k] = v; fromPbe = true; }
+  }
+  const nums = Object.keys(planner).map((k) => Number(/^TFTSet(\d+)$/.exec(k)?.[1] || 0)).filter(Boolean).sort((a, b) => b - a);
+  if (nums.slice(0, 2).some((n) => !all[n])) {
+    const pc = await getJSON(pbe(URLS.tft)).catch(() => null);
+    if (pc) for (const [n, v] of Object.entries(collectSets(pc, null))) if (!all[n]) all[n] = v;
+  }
   // Aktualny set = najnowszy znany w którymkolwiek źródle (planer bywa opóźniony względem gry).
-  const latest = Math.max(nums[0] || 0, ddr.max, ...Object.keys(all).map(Number));
+  const latest = Math.max(nums[0] || 0, ddr.max, maxSet(Object.keys(all)));
   const wanted = new Set([...nums.slice(0, 2), latest].map(String));
   const sets = {};
   for (const n of wanted) if (all[n]) sets[n] = all[n];
-  const data = { currentSet: String(latest || ""), plannerSet: String(nums[0] || ""), planner: {}, sets, dd: ddr.dd };
+  const data = { currentSet: String(latest || ""), plannerSet: String(nums[0] || ""), fromPbe, planner: {}, sets, dd: ddr.dd };
   for (const n of nums.slice(0, 2)) data.planner[`TFTSet${n}`] = planner[`TFTSet${n}`];
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), data })); } catch {}
   return data;

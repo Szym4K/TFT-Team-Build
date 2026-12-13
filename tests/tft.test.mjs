@@ -56,3 +56,15 @@ assert.ok(d.planner.TFTSet19 && !d.planner.TFTSet25);
 assert.ok(d.sets["19"]);
 assert.equal(decodeTeam("02064065066000000000000000000000TFTSet19".replace("064065066000000000000000000000", "064065066" + "000".repeat(7)), d).status, "ok");
 console.log("OK – loadData z fallbackiem PBE");
+
+// planner-extra.json: ręczne indeksy Setu 19 (z display_name, bez danych cech/ikon)
+const prev = globalThis.fetch;
+globalThis.fetch = async (url) => url.includes("planner-extra")
+  ? { ok: true, json: async () => ({ TFTSet19: [{ character_id: "DA_19_Ahri", display_name: "Ahri", team_planner_code: 5 }] }) }
+  : prev(url);
+const d2 = await loadData({ force: true });
+assert.equal(d2.currentSet, "19");
+const r = decodeTeam("02005" + "000".repeat(9) + "TFTSet19", d2);
+assert.equal(r.status, "ok");
+assert.equal(r.units[0].name, "Ahri");
+console.log("OK – planner-extra");

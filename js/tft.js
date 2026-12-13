@@ -9,7 +9,7 @@ export const URLS = {
   ddChamps: (v) => `https://ddragon.leagueoflegends.com/cdn/${v}/data/en_US/tft-champion.json`,
   ddImg: (v, f) => `https://ddragon.leagueoflegends.com/cdn/${v}/img/tft-champion/${f}`,
 };
-const CACHE_KEY = "tftlobby.data.v4";
+const CACHE_KEY = "tftlobby.data.v5";
 const CACHE_TTL = 6 * 3600 * 1000;
 
 /* ---------- 1. Dekodowanie kodu ---------- */
@@ -48,7 +48,7 @@ function indexSet(data, set) {
   return (data._idx[set] = map);
 }
 
-function resolveUnit(id, set, data) {
+function resolveUnit(id, set, data, entry) {
   const idx = indexSet(data, set);
   const key = normKey(id);
   let champ = idx.get(key);
@@ -59,7 +59,7 @@ function resolveUnit(id, set, data) {
   }
   const dd = data.dd?.[champ ? normKey(champ.apiName) : key] || null;
   const icons = [champ && iconUrl(champ.icon), dd && dd.img].filter(Boolean);
-  const name = champ?.name || dd?.name || String(id).replace(/^(TFT\d+[A-Za-z]*_|DA_\d+_)/, "").replace(/_/g, " ");
+  const name = champ?.name || dd?.name || entry?.display_name || String(id).replace(/^(TFT\d+[A-Za-z]*_|DA_\d+_)/, "").replace(/_/g, " ");
   return { id, name, cost: champ?.cost || 0, traits: champ?.traits || [], icons, resolved: !!champ };
 }
 
@@ -68,11 +68,11 @@ export function decodeTeam(code, data) {
   if (!p.ok) return { status: "invalid", error: p.error, units: [] };
   const list = data?.planner?.[p.setKey];
   if (!list) return { status: "nodata", set: p.set, units: [], error: `Brak danych dla ${p.setKey} w CommunityDragon.` };
-  const byCode = new Map(list.map((e) => [e.team_planner_code, e.character_id]));
+  const byCode = new Map(list.map((e) => [e.team_planner_code, e]));
   const units = [], missing = [];
   for (const n of p.codes) {
-    const id = byCode.get(n);
-    if (id) units.push(resolveUnit(id, p.set, data)); else missing.push(n);
+    const e = byCode.get(n);
+    if (e) units.push(resolveUnit(e.character_id, p.set, data, e)); else missing.push(n);
   }
   return { status: missing.length ? "partial" : "ok", set: p.set, units, missing, setInfo: data.sets?.[p.set] || null };
 }
@@ -181,6 +181,9 @@ export async function loadData({ force = false } = {}) {
     const n = Number(/^TFTSet(\d+)$/.exec(k)?.[1] || 0);
     if (n && n <= limit && !planner[k]) { planner[k] = v; fromPbe = true; }
   }
+  // Ręczny plik z indeksami (np. wyciągnięty z lokalnego klienta gry) – ma pierwszeństwo.
+  const extra = await getJSON("data/planner-extra.json").catch(() => null);
+  for (const [k, v] of Object.entries(extra || {})) if (/^TFTSet\d+$/.test(k) && Array.isArray(v)) planner[k] = v;
   const nums = Object.keys(planner).map((k) => Number(/^TFTSet(\d+)$/.exec(k)?.[1] || 0)).filter(Boolean).sort((a, b) => b - a);
   if (nums.slice(0, 2).some((n) => !all[n])) {
     const pc = await getJSON(pbe(URLS.tft)).catch(() => null);

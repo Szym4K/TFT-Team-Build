@@ -1,5 +1,5 @@
-import * as db from "./db.js?v=6";
-import { loadData, loadComps, decodeTeam, parseCode, recognize } from "./tft.js?v=6";
+import * as db from "./db.js?v=7";
+import { loadData, loadComps, decodeTeam, parseCode, recognize } from "./tft.js?v=7";
 
 const $ = (s) => document.querySelector(s);
 const PAGE = 24;
